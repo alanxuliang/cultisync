@@ -4,6 +4,7 @@ import SiteLayout from './website/SiteLayout.jsx';
 import WebsiteHome from './website/WebsiteHome.jsx';
 import BetaApp from './app/BetaApp.jsx';
 import LegalPage from './website/LegalPage.jsx';
+import MethodologyPage from './website/MethodologyPage.jsx';
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
       <Route path="/terms" element={<LegalPage kind="terms" />} />
       <Route path="/privacy" element={<LegalPage kind="privacy" />} />
       <Route path="/cookies" element={<LegalPage kind="cookies" />} />
+      <Route path="/methodology" element={<MethodologyPage />} />
       {/* Removed surfaces send old links to the homepage. */}
       <Route path="/demo/*" element={<Navigate to="/" replace />} />
       <Route path="/pricing/*" element={<Navigate to="/" replace />} />

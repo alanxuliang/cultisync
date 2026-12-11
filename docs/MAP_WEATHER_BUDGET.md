@@ -9,7 +9,7 @@ PRO, to be used from January 2027 for a public dataset, a static demo and batch 
 | Service | Use | Free-tier limit that matters | Source |
 |---|---|---|---|
 | Cloudflare Workers Static Assets | cultisync.com | Static assets free; 5 cron triggers per account on the free plan (planned keepalive) | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
-| Supabase Free | Auth, Postgres, `field-data` edge function | 500 MB database; projects pause after 7 days without database activity (third-party summaries) | [jetadmin summary](https://www.jetadmin.io/blog/supabase-pricing-2026-guide-to-plans-limits-and-real-world-costs/) |
+| Supabase Free | Auth, Postgres, `field-data` edge function | 500 MB database; projects pause after 7 days of low database activity; a few requests a day typically prevent it. Not yet confirmed for the keepalive: see the November 2026 pause in [OPERATIONS](OPERATIONS.md), section 8 | [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
 | Copernicus Data Space (Sentinel Hub APIs) | NDVI statistics and image views | 10,000 processing units per month | [CDSE FAQ](https://documentation.dataspace.copernicus.eu/FAQ.html) |
 | Resend Free | Sign-in email | 3,000 emails/month, 100/day | [Resend pricing](https://resend.com/pricing) |
 | Mapterhorn | Terrain and low/high-ground tint (adopted 2026-09-30) | No published SLA or usage policy; replacing it with self-hosted PMTiles is under evaluation | [mapterhorn.com](https://mapterhorn.com/) |

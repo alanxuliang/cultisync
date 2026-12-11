@@ -27,3 +27,17 @@ export function overviewForecast(weather,now=Date.now()) {
   }
   return [...days.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
 }
+// NWS alerts that have not expired; an alert without an expiry time stays.
+export function activeAlerts(alerts,now=Date.now()) {
+  // The hazard's end (`ends`) decides, not the message expiry, which is often hours earlier; alerts recorded
+  // before `ends` was kept fall back to `expires`. An end time that cannot be read keeps the alert visible.
+  return (alerts||[]).filter(a=>{const end=a.ends??a.expires,t=Date.parse(end);return !end||!Number.isFinite(t)||t>now;});
+}
+// Only an alert's `ends` says when the hazard ends; `expires` is just the message window. Without `ends` on
+// every alert, the UI must not say the hazards have ended.
+export function alertEndsKnown(alerts) {
+  return (alerts||[]).every(a=>Boolean(a.ends));
+}
+export function currentPeriods(weather,now=Date.now()) {
+  return (weather?.periods||[]).filter(p=>Date.parse(p.endTime)>now);
+}

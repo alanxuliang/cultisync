@@ -14,7 +14,7 @@
     "not_found_handling": "single-page-application"
   },
   "triggers": {
-    "crons": ["17 16 * * MON,WED,FRI"]
+    "crons": ["17 4,10,16,22 * * *"]
   },
   "observability": {
     "enabled": true

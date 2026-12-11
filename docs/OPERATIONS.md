@@ -8,10 +8,10 @@ provisioning half of the earlier execution runbook. Items marked **planned** are
 
 | Platform | What it runs | Configuration |
 |---|---|---|
-| Cloudflare Workers Static Assets | The built SPA at https://cultisync.com, with SPA fallback and security headers, plus a keepalive cron three times a week (`worker/`) | `wrangler.jsonc`, `public/_headers`, `public/_redirects` |
+| Cloudflare Workers Static Assets | The built SPA at https://cultisync.com, with SPA fallback and security headers, plus a keepalive cron four times a day (`worker/`) | `wrangler.jsonc`, `public/_headers`, `public/_redirects` |
 | Supabase | Email one-time-code sign-in, Postgres with PostGIS and row-level security, the `field-data` edge function | `supabase/migrations/`, `supabase/functions/field-data/` |
 | Resend | Sign-in email, through Supabase Auth's custom SMTP | Supabase dashboard (Auth → SMTP) |
-| Hugging Face (**planned**, January 2027) | Public dataset, static demo Space, batch jobs | Pushed by Forgejo Actions (`.forgejo/workflows/huggingface.yml`) |
+| Hugging Face | Demo Space at demo.cultisync.com and the open dataset, pushed by `.forgejo/workflows/huggingface.yml` | `hf/space/README.md`, `hf/dataset/`, `vite.demo.config.js` |
 
 Source of truth: the maintainer's private Forgejo repository (`main`). The public GitHub repository is a
 published copy refreshed with `scripts/export_public.mjs`; nothing deploys from it.
@@ -28,7 +28,8 @@ published copy refreshed with `scripts/export_public.mjs`; nothing deploys from 
 | SMTP credentials | Supabase dashboard | Resend |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Forgejo Actions secrets (repository settings) | For `.forgejo/workflows/deploy.yml` |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `RESEND_API_KEY`, `ALERT_FROM`, `ALERT_TO` | Worker secrets (`npx wrangler secret put <NAME>`) | Keepalive call to `public.ping()` and warning email; `RESEND_API_KEY` is send-only, `ALERT_FROM` is on the verified sender domain |
-| `HF_TOKEN` | Forgejo Actions secret (**planned**, January 2027) | Write access to the dataset and Space only |
+| `HF_TOKEN` | Forgejo Actions secret | Fine-grained token with write access to the dataset and Space only |
+| `HF_SPACE_REPO`, `HF_DATASET_REPO` | Forgejo Actions variables (repository settings) | The Space and dataset IDs that `.forgejo/workflows/huggingface.yml` uploads to |
 
 No real value is ever committed. `.env.example` lists the build variables with placeholders.
 
@@ -42,6 +43,25 @@ assets and the cron Worker together). A manual run is available from the reposit
 The Cloudflare account comes from `CLOUDFLARE_ACCOUNT_ID`; `wrangler.jsonc` holds no account identifier,
 and both the workers.dev route and version preview URLs are disabled, since they would sit on the
 account's workers.dev subdomain. The site is served only from the custom domain.
+
+**Demo Space and open dataset.** Every push to `main` that touches the demo, `hf/` or the dependencies runs
+`.forgejo/workflows/huggingface.yml`, which uploads whatever is committed in `hf/dataset/` and the demo built
+from `hf/demo-data/`. Those files are generated, not edited. Both uploads mirror their folder
+(`--delete '*'`), so a file added to the Space or the dataset by hand is removed at the next sync; put
+anything that should be published into the repository instead. Before re-recording, deploy the current `field-data`
+and refresh the five evaluation fields, so the snapshots carry what the app now reads (for example NWS alert
+`ends`). The demo reads its weekly ET₀ and seasonal NDVI cards at the recording time and judges forecasts and
+alerts on the real clock, so a recorded forecast and its alerts age out while the cards stay readable.
+To regenerate the files, export both accounts that own
+the evaluation fields listed in `hf/evaluation-fields.json` ("Export my data" in the app): the maintainer's
+account holds napa-1 and sonoma-1, the separate evaluation account holds monterey-1, san-joaquin-1 and
+madera-1. Keep the exports outside the repository (they contain the account email), then run
+`node scripts/build_evaluation_outputs.mjs <export.json> <export.json>`. The order does not matter: where
+exports overlap, the snapshot and each history month fetched last win. The script rewrites
+`docs/VALIDATION_CLEAR_PASS.md`, `hf/dataset/*.csv` and `hf/demo-data/*.json`, and stops if an evaluation
+field is missing. Then update the dates in `hf/dataset/README.md` (`tests/dataset-card.test.js` fails until
+the first and last dates and every gap in the rainfall series are stated there) and commit. CIMIS ET₀ is
+kept only in each demo record's 30-day snapshot and is never written to the dataset.
 
 **Publishing the public copy.** From a clean checkout of `main`, run
 `node scripts/export_public.mjs <public checkout>`; it refuses a dirty source, any target that overlaps
@@ -123,7 +143,8 @@ rename the local file to match, or `db push` will try to run it again.
 Warnings, not automatic shutdowns:
 
 - database above 80% of 500 MB, or 90 of the 100 accounts used: the keepalive Worker emails `ALERT_TO`
-  (Mondays, Wednesdays and Fridays, 16:17 UTC), and also emails when its own database read fails;
+  once a day (its 16:17 UTC run), and emails on any of its four daily runs (04:17, 10:17, 16:17 and
+  22:17 UTC) when its own database read fails;
 - CDSE usage above 80% of the monthly quota;
 - any provider starting to charge, or total cost heading past US$30/month;
 - routine operations above 4 hours a month for 3 months running.
@@ -140,3 +161,14 @@ privacy notice promises, keep the code public, and redirect the domain to the st
 - Without `.env.local`, `/app` cannot reach Supabase locally, so the field map never renders. Verify map
   changes with a temporary harness page that mounts `FieldMap` directly, and delete it afterwards.
 - MapLibre does not fire `error` events for missing tiles, so tile 404s need no filtering.
+- Supabase pauses a free project for low database activity over a week, not only for none
+  ([guide](https://supabase.com/docs/guides/platform/free-project-pausing)). With three keepalive reads a week, all answered with HTTP 200, the project
+  was still paused on 2026-11-16 at 01:41 UTC: a week after the last sign-in, and two days after the
+  last read (2026-11-13 16:18 UTC). The keepalive now reads four times a day. Whether that is enough
+  for Supabase's measure is unproven. The test is a full week without sign-ins, counted from the later
+  of the restore and the deploy of the new schedule: if the project is paused again in such a week, an
+  anonymous `ping` read does not count as activity, more reads will not help, and the keepalive needs
+  a different kind of request or the project a paid plan. A paused project's hostname stops resolving, so `/app` cannot sign in while the site itself
+  stays up. Restore it from the Supabase dashboard (Resume project) or the Supabase MCP's
+  `restore_project`; it took about ten minutes. The gateway logs survive the pause: filter
+  `edge_logs` for `/rest/v1/rpc/ping` to see which keepalive reads arrived.

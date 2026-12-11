@@ -1,4 +1,11 @@
+import { evalscript } from './parsers.js';
+
 // Three views of the same qualified acquisition day; no synthetic spatial detail.
+// Sentinel Hub gets the bare polygon: the saved boundary also carries CultiSync's provenance marker
+// (cultisyncSource), which a third party has no use for.
+export function sentinelGeometry(boundary) {
+  return {type:boundary.type,coordinates:boundary.coordinates};
+}
 export function rasterBounds(boundary) {
   const ring = boundary.coordinates[0];
   const west=Math.min(...ring.map(p=>p[0])), east=Math.max(...ring.map(p=>p[0]));
@@ -24,8 +31,13 @@ function evaluatePixel(s){
 export function imageRequest(field,date,view) {
   const bounds=rasterBounds(field.boundary);
   const day=date.slice(0,10);
-  return {input:{bounds:{bbox:bounds.bbox,geometry:field.boundary},data:[{type:'sentinel-2-l2a',
+  return {input:{bounds:{bbox:bounds.bbox,geometry:sentinelGeometry(field.boundary)},data:[{type:'sentinel-2-l2a',
     dataFilter:{timeRange:{from:day+'T00:00:00Z',to:day+'T23:59:59Z'},mosaickingOrder:'mostRecent'},
     processing:{upsampling:'NEAREST',downsampling:'NEAREST'}}]},
     output:{width:bounds.width,height:bounds.height,responses:[{identifier:'default',format:{type:'image/png'}}]},evalscript:imageScript(view)};
+}
+// Daily NDVI statistics over the field (Statistics API).
+export function statisticsRequest(field,from,to) {
+  return {input:{bounds:{geometry:sentinelGeometry(field.boundary)},data:[{type:'sentinel-2-l2a'}]},
+    aggregation:{timeRange:{from,to},aggregationInterval:{of:'P1D'},resx:0.0002,resy:0.0002,evalscript},calculations:{}};
 }

@@ -10,3 +10,4 @@ supabase/.temp/
 .claude/scheduled_tasks.lock
 .dev.vars
 .superpowers/
+dist-demo/

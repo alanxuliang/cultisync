@@ -1,0 +1,48 @@
+name: Hugging Face sync
+on:
+  push:
+    branches: [main]
+    paths: ['hf/**', 'src/**', 'demo.html', 'vite.demo.config.js', 'public/**', 'package.json', 'package-lock.json', '.forgejo/workflows/huggingface.yml']
+  workflow_dispatch:
+# A newer push cancels a sync still running for an older commit, so the newest commit is what ends up published.
+concurrency:
+  group: huggingface-sync
+  cancel-in-progress: true
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    # The token is given only to the steps that need it, never to npm ci, the tests or the build.
+    steps:
+      - name: Refuse to upload without the repository settings
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
+          HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO }}
+        run: test -n "$HF_TOKEN" && test -n "$HF_SPACE_REPO" && test -n "$HF_DATASET_REPO"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx vite build --config vite.demo.config.js
+      - run: mv dist-demo/demo.html dist-demo/index.html && cp hf/space/README.md dist-demo/README.md
+      - run: python3 -m venv /tmp/hf && /tmp/hf/bin/pip install --quiet huggingface_hub==2.4.0
+      - name: Upload the demo Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
+        # Each `hf upload` is one commit. --delete '*' mirrors the folder: remote files that are no longer
+        # built are removed, while .gitattributes and the files being uploaded are never deleted. The card
+        # check stops a mirror that would delete the repository's configuration.
+        run: |
+          grep -q '^sdk: static' dist-demo/README.md || { echo "dist-demo/README.md has no 'sdk: static' line; refusing to mirror the Space"; exit 1; }
+          /tmp/hf/bin/hf upload "$HF_SPACE_REPO" dist-demo . --repo-type space --delete '*' --commit-message "Sync from ${GITHUB_SHA::7}"
+      - name: Upload the dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO }}
+        run: |
+          grep -q '^license: cc-by-4.0' hf/dataset/README.md || { echo "hf/dataset/README.md has no 'license: cc-by-4.0' line; refusing to mirror the dataset"; exit 1; }
+          /tmp/hf/bin/hf upload "$HF_DATASET_REPO" hf/dataset . --repo-type dataset --delete '*' --commit-message "Sync from ${GITHUB_SHA::7}"

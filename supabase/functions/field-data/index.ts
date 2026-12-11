@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.116.0';
-import { cimisRecords, satellitePasses, forecastPeriods, evalscript, DAY } from './parsers.js';
+import { cimisRecords, satellitePasses, forecastPeriods, nwsAlerts, DAY } from './parsers.js';
 import { authorizeField } from './authorization.js';
-import { imageRequest, rasterBounds } from './imagery.js';
+import { imageRequest, rasterBounds, statisticsRequest } from './imagery.js';
 import { soilQuery, soilProfile, precipitationRecords } from './environment.js';
 // Browser build avoids Node worker/vm imports unsupported by the edge runtime.
 import { fromArrayBuffer } from 'https://esm.sh/geotiff@3.0.5?target=es2022&bundle';
@@ -42,7 +42,7 @@ async function weather(field: any) {
   let alerts = null;
   try {
     const active = await fetchJson(`https://api.weather.gov/alerts/active?point=${field.latitude.toFixed(4)},${field.longitude.toFixed(4)}`,{headers});
-    alerts = (active.features || []).map((f: any) => ({id:f.id,headline:f.properties.headline,event:f.properties.event,severity:f.properties.severity,expires:f.properties.expires,instruction:f.properties.instruction}));
+    alerts = nwsAlerts(active);
   } catch { /* Forecast can still be useful when the independent alerts endpoint fails. */ }
   return {source:'NOAA / NWS',issuedAt:result.properties.updateTime,geometry:result.geometry?.type==='Polygon'?result.geometry:null,periods,alerts,fetchedAt:new Date().toISOString()};
 }
@@ -62,8 +62,7 @@ async function satellite(field: any, range?: any) {
   const from = (range?.from || new Date(Date.now()-30*DAY).toISOString().slice(0,10))+'T00:00:00Z';
   const result = await fetchJson('https://sh.dataspace.copernicus.eu/api/v1/statistics',{
     method:'POST',headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},
-    body:JSON.stringify({input:{bounds:{geometry:field.boundary},data:[{type:'sentinel-2-l2a'}]},
-      aggregation:{timeRange:{from,to},aggregationInterval:{of:'P1D'},resx:0.0002,resy:0.0002,evalscript},calculations:{}}),
+    body:JSON.stringify(statisticsRequest(field,from,to)),
   });
   if (result.status !== 'OK') throw new Error('Satellite processing incomplete');
   return {source:'Copernicus Sentinel-2 / CDSE',windowDays:(Date.parse(to)-Date.parse(from))/DAY,passes:satellitePasses(result),fetchedAt:new Date().toISOString()};

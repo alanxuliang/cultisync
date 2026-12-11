@@ -1,0 +1,7 @@
+[
+  {"field_id":"9fc961da-710d-4e0c-96e8-a13503fc43e8","label":"napa-1","region":"coastal","county":"Napa"},
+  {"field_id":"4ed02e0e-3328-401c-a542-b10e6556d347","label":"sonoma-1","region":"coastal","county":"Sonoma"},
+  {"field_id":"ec0f343b-e01b-42d8-9df8-f17ecb015604","label":"monterey-1","region":"coastal","county":"Monterey"},
+  {"field_id":"f66ac74f-d028-4791-9dde-a700350a5d1d","label":"san-joaquin-1","region":"inland","county":"San Joaquin"},
+  {"field_id":"055f16a3-f1ea-41d8-81a2-4ff6ff8e1168","label":"madera-1","region":"inland","county":"Madera"}
+]

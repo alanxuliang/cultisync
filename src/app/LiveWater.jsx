@@ -1,5 +1,6 @@
 import React from 'react';
 import { WaterContext } from './WaterContext.jsx';
+import { activeAlerts, alertEndsKnown, currentPeriods } from '../lib/overview.js';
 export const dateTime = value => value ? new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : 'Unavailable';
 export function LiveWater({data,field,onExploreHistory}) {
   const weather = data?.weather;
@@ -18,8 +19,9 @@ export function LiveWater({data,field,onExploreHistory}) {
     <h2 style={{marginTop:28}}>Weather forecast</h2>
     {data?.errors?.weather && <p role="status" className="notice error">{data.errors.weather}</p>}
     {weather ? <><p className="muted">{weather.source} · issued {dateTime(weather.issuedAt)} · approximately 2.5 km grid{oldWeather ? ' · STALE FORECAST — older than 12 hours' : ''}</p>
-      {weather.alerts===null||weather.alerts===undefined?<p className="notice">Weather alert status is unavailable. Check your local NWS forecast office for current warnings.</p>:weather.alerts.length===0?<p className="muted">No active NWS alerts were returned when checked at {dateTime(weather.fetchedAt)}. This is not a guarantee of safe conditions.</p>:weather.alerts.map(a=><div className="notice error" key={a.id}><b>{a.headline||a.event}</b><p>{a.instruction||'Check NWS for the full official alert and instructions.'}</p><span className="muted">{a.severity} · expires {dateTime(a.expires)}</span></div>)}
-      <div className="forecast">{weather.periods.filter(p=>Date.parse(p.endTime)>Date.now()).slice(0,6).map(p => <div className="metric" key={p.startTime}><b>{p.name}</b><p>{p.temperature}°{p.temperatureUnit} · {p.shortForecast}</p><span className="muted">Rain chance {p.rainProbability == null ? 'unavailable' : `${p.rainProbability}%`}<br/>{dateTime(p.startTime)}</span></div>)}</div>
+      {weather.alerts===null||weather.alerts===undefined?<p className="notice">Weather alert status is unavailable. Check your local NWS forecast office for current warnings.</p>:weather.alerts.length===0?<p className="muted">No active NWS alerts were returned when checked at {dateTime(weather.fetchedAt)}. This is not a guarantee of safe conditions.</p>:!activeAlerts(weather.alerts).length?<p className="muted">{alertEndsKnown(weather.alerts)?`The NWS alerts returned when checked at ${dateTime(weather.fetchedAt)} have passed their stated end times.`:`The NWS alert messages returned when checked at ${dateTime(weather.fetchedAt)} have expired; the hazards they describe may still be in effect.`} Check NWS for current alerts. This is not a guarantee of safe conditions.</p>:activeAlerts(weather.alerts).map(a=><div className="notice error" key={a.id}><b>{a.headline||a.event}</b><p>{a.instruction||'Check NWS for the full official alert and instructions.'}</p><span className="muted">{a.severity} · {a.ends?`until ${dateTime(a.ends)}`:`message expires ${dateTime(a.expires)}`}</span></div>)}
+      {!currentPeriods(weather).length&&<p className="muted">No forecast period from this check is still current.</p>}
+      <div className="forecast">{currentPeriods(weather).slice(0,6).map(p => <div className="metric" key={p.startTime}><b>{p.name}</b><p>{p.temperature}°{p.temperatureUnit} · {p.shortForecast}</p><span className="muted">Rain chance {p.rainProbability == null ? 'unavailable' : `${p.rainProbability}%`}<br/>{dateTime(p.startTime)}</span></div>)}</div>
       <p className="muted">Rain probability is not rainfall amount. Forecasts may change.</p></> : <p>No forecast available yet. Missing data is never shown as zero rainfall.</p>}
   </section></>;
 }

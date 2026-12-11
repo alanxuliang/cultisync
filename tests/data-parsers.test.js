@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { cimisRecords, satellitePasses, forecastPeriods, evalscript } from '../supabase/functions/field-data/parsers.js';
+import { cimisRecords, satellitePasses, forecastPeriods, nwsAlerts, evalscript } from '../supabase/functions/field-data/parsers.js';
 
 test('CIMIS missing or imperial values never become zero mm',()=>{
   const record=(Value,Unit='(mm)')=>({Date:'2026-09-16',DayAsceEto:{Value,Unit}});
@@ -28,4 +28,10 @@ test('forecast drops expired periods and preserves unknown rain probability',()=
   const periods=[{endTime:'2026-01-01',startTime:'2025-12-31'},{endTime:'2027-01-01',startTime:'2026-12-31',probabilityOfPrecipitation:{value:null}}];
   const parsed=forecastPeriods({properties:{periods}},Date.parse('2026-09-17'));
   assert.equal(parsed.length,1);assert.equal(parsed[0].rainProbability,null);
+});
+test('NWS alerts keep the event end as well as the message expiry',()=>{
+  const feature={id:'x',properties:{headline:'h',event:'Coastal Flood Advisory',severity:'Minor',expires:'2026-11-07T19:45:00-08:00',ends:'2026-11-13T16:00:00-08:00',instruction:'i'}};
+  assert.deepEqual(nwsAlerts({features:[feature]}),[{id:'x',headline:'h',event:'Coastal Flood Advisory',severity:'Minor',expires:'2026-11-07T19:45:00-08:00',ends:'2026-11-13T16:00:00-08:00',instruction:'i'}]);
+  assert.equal(nwsAlerts({features:[{id:'y',properties:{event:'e'}}]})[0].ends,null);
+  assert.deepEqual(nwsAlerts({}),[]);
 });

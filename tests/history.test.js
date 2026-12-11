@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {historyMonths,historyRange,HISTORY_START,HISTORY_END} from '../supabase/functions/field-data/history.js';
+import {readFileSync} from 'node:fs';
+import {historyMonths,historyRange,HISTORY_START,HISTORY_END,HISTORY_FIELD_IDS} from '../supabase/functions/field-data/history.js';
 import {historicalSeries,filterHistory} from '../src/lib/history.js';
 test('two-year month windows are contiguous, bounded, and calendar-correct',()=>{
  const months=historyMonths(),ranges=months.map(historyRange);
@@ -18,4 +19,10 @@ test('history filters use calendar days and exclude future observations',()=>{
  const points=['2025-01-01','2026-08-18','2026-09-17','2026-09-19'].map(date=>({date,value:1}));
  assert.deepEqual(filterHistory(points,'30','2026-09-17T23:00:00Z').map(p=>p.date),['2026-08-18','2026-09-17']);
  assert.equal(filterHistory(points,'all','2026-09-17T00:00:00Z').length,3);
+});
+test('every evaluation field is allowed to backfill, with a unique label and a region',()=>{
+ const meta=JSON.parse(readFileSync('hf/evaluation-fields.json','utf8'));
+ assert.equal(meta.length,5);
+ for(const m of meta){assert.ok(HISTORY_FIELD_IDS.includes(m.field_id),m.label);assert.ok(['coastal','inland'].includes(m.region),m.label);assert.ok(m.county,m.label);}
+ assert.equal(new Set(meta.map(m=>m.label)).size,meta.length);
 });

@@ -24,6 +24,11 @@ export function forecastPeriods(response, now = Date.now()) {
     shortForecast:p.shortForecast, windSpeed:p.windSpeed,
   }));
 }
+// NWS `expires` is when the alert message expires; `ends` is when the hazard is expected to end.
+export function nwsAlerts(active) {
+  return (active?.features || []).map(f => ({id:f.id,headline:f.properties.headline,event:f.properties.event,
+    severity:f.properties.severity,expires:f.properties.expires,ends:f.properties.ends ?? null,instruction:f.properties.instruction}));
+}
 export const evalscript = `//VERSION=3
 function setup() {
   return {input:[{bands:['B04','B08','SCL','dataMask']}],output:[

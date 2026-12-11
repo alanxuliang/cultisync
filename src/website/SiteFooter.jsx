@@ -22,6 +22,7 @@ export function SiteFooter({ onNavigate }) {
         </div>
         <nav style={{ display: 'flex', gap: 24, fontSize: 13.5 }}>
           {[
+            { label: 'Methodology', href: '/methodology' },
             { label: 'Support', href: 'mailto:support@cultisync.com' },
             { label: 'Privacy', href: '/privacy' },
             { label: 'Terms', href: '/terms' },

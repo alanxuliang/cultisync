@@ -163,6 +163,7 @@ export function WebsiteHome({ onNavigate }) {
             Apache-2.0 license.
           </p>
           <Button size="lg" variant="solid-inverse" onClick={() => onNavigate('/app')}>Map your first field</Button>
+          <p className="hero-note"><a href="https://demo.cultisync.com/" style={{color:'inherit'}}>Or try the demo with recorded data, no sign-in →</a></p>
         </div>
       </section>
 

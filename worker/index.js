@@ -1,8 +1,8 @@
-import { keepalive,needsAttention } from './keepalive.js';
+import { keepalive,needsAttention,reportsCapacity } from './keepalive.js';
 
 export default {
   async scheduled(controller,env) {
-    const result=await keepalive(env);
+    const result=await keepalive(env,fetch,{reportCapacity:reportsCapacity(controller.scheduledTime)});
     console.log(JSON.stringify(result));
     // Throwing marks the run as failed in Cron Events, which Cloudflare keeps even without a live tail.
     if(needsAttention(result))throw new Error(result.mailError||result.warnings.join(' | '));

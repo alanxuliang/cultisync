@@ -1,11 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { CAPACITY_HOUR_UTC } from '../worker/keepalive.js';
 
 const config=JSON.parse(readFileSync('wrangler.jsonc','utf8'));
-test('keepalive cron uses day names, three times a week',()=>{
-  // Cloudflare numbers weekdays 1 = Sunday, so numeric days are easy to misread; names are unambiguous.
-  assert.deepEqual(config.triggers.crons,['17 16 * * MON,WED,FRI']);
+test('keepalive cron runs four times a day, every day',()=>{
+  // Supabase pauses a free project on low activity, not only on none: three pings a week did not
+  // prevent a pause on 2026-11-16. Its guide asks for a few database requests each day:
+  // https://supabase.com/docs/guides/platform/free-project-pausing
+  assert.deepEqual(config.triggers.crons,['17 4,10,16,22 * * *']);
+});
+test('one of the daily runs is the capacity run',()=>{
+  const [,hours]=config.triggers.crons[0].split(' ');
+  assert.ok(hours.split(',').map(Number).includes(CAPACITY_HOUR_UTC));
+});
+test('OPERATIONS names the same run times as the cron',()=>{
+  const [minute,hours]=config.triggers.crons[0].split(' ');
+  const times=hours.split(',').map(hour=>`${hour.padStart(2,'0')}:${minute}`);
+  assert.equal(times.length,4);
+  const operations=readFileSync('docs/OPERATIONS.md','utf8').replace(/\s+/g,' ');
+  assert.ok(operations.includes(`${times.slice(0,-1).join(', ')} and ${times.at(-1)} UTC`),`OPERATIONS should list ${times.join(', ')}`);
+  assert.ok(operations.includes(`its ${String(CAPACITY_HOUR_UTC).padStart(2,'0')}:${minute} UTC run`));
 });
 test('the Worker serves assets first and keeps run logs',()=>{
   assert.equal(config.main,'worker/index.js');

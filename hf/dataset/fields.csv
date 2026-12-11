@@ -1,0 +1,6 @@
+field,region,county,area_ha,latitude,longitude
+napa-1,coastal,Napa,4.99,38.42,-122.35
+sonoma-1,coastal,Sonoma,9.07,38.61,-122.89
+monterey-1,coastal,Monterey,9.56,36.42,-121.3
+san-joaquin-1,inland,San Joaquin,12.83,38.13,-121.24
+madera-1,inland,Madera,11.09,36.95,-120.03

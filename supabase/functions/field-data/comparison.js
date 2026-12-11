@@ -1,4 +1,4 @@
-import { rasterBounds } from './imagery.js';
+import { rasterBounds, sentinelGeometry } from './imagery.js';
 
 export function comparisonScript(kind) {
   if(!['values','difference'].includes(kind))throw Error('Unknown comparison output');
@@ -19,7 +19,7 @@ function evaluatePixel(samples){
 }
 export function comparisonRequest(field,beforeDate,afterDate,kind) {
   const bounds=rasterBounds(field.boundary);
-  return {input:{bounds:{bbox:bounds.bbox,geometry:field.boundary},data:[['before',beforeDate],['after',afterDate]].map(([id,date])=>({
+  return {input:{bounds:{bbox:bounds.bbox,geometry:sentinelGeometry(field.boundary)},data:[['before',beforeDate],['after',afterDate]].map(([id,date])=>({
     id,type:'sentinel-2-l2a',dataFilter:{timeRange:{from:date.slice(0,10)+'T00:00:00Z',to:date.slice(0,10)+'T23:59:59Z'},mosaickingOrder:'mostRecent'},processing:{upsampling:'NEAREST',downsampling:'NEAREST'},
   }))},output:{width:bounds.width,height:bounds.height,responses:[{identifier:'default',format:{type:kind==='values'?'image/tiff':'image/png'}}]},evalscript:comparisonScript(kind)};
 }
